@@ -1,0 +1,18 @@
+{
+  "name": "shot-payler",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shooter AR por c\u00e1mara del celular, multijugador en red local",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "DEV=1 node --watch server.js",
+    "dev:http": "DEV=1 HTTP=1 PORT=8080 node --watch server.js",
+    "bench": "node bench/make-manifest.mjs 200 && BENCH=1 HTTP=1 PORT=8080 node server.js"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "selfsigned": "^2.4.1",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shot Payler · Banco de pruebas</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b0d10; color: #e8ebf0; margin: 0; padding: 24px; }
+    h1 { margin: 0 0 4px; } h2 { margin-top: 32px; }
+    p.sub { color: #8a93a3; margin-top: 0; }
+    button { padding: 10px 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #7cff6b; color: #07110a; cursor: pointer; }
+    button:disabled { opacity: .4; }
+    #progress { margin: 14px 0; font-family: ui-monospace, monospace; white-space: pre; color: #7cff6b; }
+    table { border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+    th, td { padding: 6px 12px; border-bottom: 1px solid #222a35; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: #8a93a3; font-weight: 600; }
+    .good { color: #7cff6b; } .bad { color: #ff5c5c; } .muted { color: #8a93a3; }
+    .note { color: #8a93a3; font-size: 13px; max-width: 900px; }
+  </style>
+</head>
+<body>
+  <h1>Banco de pruebas</h1>
+  <p class="sub">Mismo código del juego, contra LFW (cara) y Market-1501 (pecho). Se simulan partidas de 6 jugadores registrados + 2 personas que no juegan.</p>
+  <button id="run">Correr pruebas</button>
+  <div id="progress"></div>
+  <div id="results"></div>
+  <script type="module" src="js/bench.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shot Payler · Estadísticas</title>
+  <style>
+    :root { --bg: #0b0d10; --card: #121821; --line: #222a35; --fg: #eef1f5; --muted: #8a93a3; --accent: #7cff6b; --warn: #ffd84d; --bad: #ff5c5c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; }
+    main { max-width: 1000px; margin: 0 auto; }
+    h1 { margin: 0; font-size: 28px; } h1 span { color: var(--accent); }
+    h2 { margin: 32px 0 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    .sub { color: var(--muted); margin: 4px 0 0; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 20px; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .kpi b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+    .kpi span { color: var(--muted); font-size: 13px; }
+    .recs { display: flex; flex-direction: column; gap: 8px; }
+    .rec { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 10px; padding: 12px 14px; line-height: 1.45; }
+    .rec.alta { border-left-color: var(--bad); } .rec.media { border-left-color: var(--warn); } .rec.baja { border-left-color: var(--accent); }
+    .rec small { color: var(--muted); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; margin-right: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .wrap { overflow-x: auto; }
+    .bars { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 4px 10px; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .bars .lbl { color: var(--muted); }
+    .bar { height: 14px; border-radius: 3px; background: var(--line); position: relative; }
+    .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+    .bar.ok i { background: var(--accent); } .bar.no i { background: #4d6280; }
+    .bar em { position: absolute; left: 6px; top: -1px; font-style: normal; color: #fff; font-size: 11px; }
+    .legend { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+    .thr { outline: 2px solid var(--warn); outline-offset: 1px; }
+    .empty { color: var(--muted); }
+    button { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; font-weight: 700; }
+    .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>📊 Estadísticas <span>Shot Payler</span></h1>
+      <p class="sub" id="sub">Cargando…</p>
+    </div>
+    <button id="reload">Actualizar</button>
+  </div>
+  <div id="app"></div>
+</main>
+<script>
+const pct = (x) => (x == null ? '—' : `${Math.round(x * 100)}%`);
+const n = (x) => (x == null ? '—' : x);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OUTCOMES = { hit: 'Reconocido y contado', noid: 'No reconocido', notarget: 'Sin persona en la mira', shielded: 'Tenía escudo', dead: 'Ya estaba eliminado', noplayers: 'Persona que no juega', loading: 'Modelos cargando', error: 'Error' };
+
+function kpi(value, label) { return `<div class="kpi"><b>${value}</b><span>${label}</span></div>`; }
+
+function bars(acc, rej, threshold) {
+  const max = Math.max(1, ...acc.map((b) => b.n), ...rej.map((b) => b.n));
+  return `<div class="bars"><span></span><span class="lbl">Reconocidos por cuerpo</span><span class="lbl">No reconocidos</span>` +
+    acc.map((b, i) => {
+      const isThr = threshold != null && threshold >= b.from && threshold < b.to;
+      return `<span class="lbl">${b.from.toFixed(2)}–${b.to.toFixed(2)}</span>
+        <div class="bar ok ${isThr ? 'thr' : ''}"><i style="width:${(b.n / max) * 100}%"></i><em>${b.n || ''}</em></div>
+        <div class="bar no ${isThr ? 'thr' : ''}"><i style="width:${(rej[i].n / max) * 100}%"></i><em>${rej[i].n || ''}</em></div>`;
+    }).join('') + '</div>';
+}
+
+async function load() {
+  const d = await (await fetch('/api/stats', { cache: 'no-store' })).json();
+  const o = d.overview, s = d.shots, r = d.reliability, t = d.thresholds, b = d.balance;
+  document.getElementById('sub').textContent = o.matches
+    ? `${o.matches} partida${o.matches > 1 ? 's' : ''} · ${o.totalMinutes} min jugados · ${o.players} jugadores · actualizado ${new Date(d.generatedAt).toLocaleTimeString()}`
+    : 'Aún no hay partidas guardadas.';
+  const outcomeRows = Object.entries(s.outcomes).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `<tr><td>${OUTCOMES[k] ?? k}</td><td>${v}</td><td>${pct(v / Math.max(s.total, 1))}</td></tr>`).join('');
+
+  document.getElementById('app').innerHTML = `
+    <div class="kpis">
+      ${kpi(o.matches, 'partidas')}
+      ${kpi(o.avgDurationSec != null ? `${Math.floor(o.avgDurationSec / 60)}:${String(o.avgDurationSec % 60).padStart(2, '0')}` : '—', 'duración promedio')}
+      ${kpi(s.total, 'disparos')}
+      ${kpi(pct(s.recognizedRate), 'tiros a alguien que se reconocieron')}
+      ${kpi(pct(r.falseRate.total), 'impactos reportados "No fui yo"')}
+      ${kpi(pct(s.faceSeenRate), 'tiros donde se vio la cara')}
+      ${kpi(s.avgIdMs != null ? `${s.avgIdMs} ms` : '—', 'identificación promedio')}
+      ${kpi(b.secondsPerKill != null ? `${b.secondsPerKill} s` : '—', 'por jugador entre eliminaciones')}
+    </div>
+
+    <h2>Recomendaciones</h2>
+    <div class="recs">${d.recommendations.map((x) => `<div class="rec ${x.level}"><small>${x.level}</small>${esc(x.text)}</div>`).join('')}</div>
+
+    <h2>Qué pasó con cada disparo</h2>
+    <div class="wrap"><table><tr><th>Resultado</th><th>Disparos</th><th>%</th></tr>${outcomeRows || '<tr><td class="empty" colspan="3">Sin datos</td></tr>'}</table></div>
+
+    <h2>Confiabilidad del reconocimiento</h2>
+    <div class="wrap"><table>
+      <tr><th>Método</th><th>Impactos</th><th>Reportados "No fui yo"</th><th>% reportado</th></tr>
+      <tr><td>Cara</td><td>${r.hitsByMethod.cara}</td><td>${r.reportsBy.cara}</td><td>${pct(r.falseRate.cara)}</td></tr>
+      <tr><td>Cuerpo (+ voto)</td><td>${r.hitsByMethod.cuerpo + r.hitsByMethod.voto}</td><td>${r.reportsBy.cuerpo + r.reportsBy.voto}</td><td>${pct(r.falseRate.cuerpo)}</td></tr>
+    </table></div>
+
+    <h2>Umbral del cuerpo</h2>
+    <p class="legend">Similitud del candidato más parecido en cada tiro. El recuadro amarillo marca el umbral actual (${t.current?.appAccept ?? '—'}).
+      ${t.rejected ? `${t.nearBody} de ${t.rejected} tiros no reconocidos quedaron a menos de 0,05 del umbral.` : ''}</p>
+    ${bars(t.bodyAccepted, t.bodyRejected, t.current?.appAccept)}
+
+    <h2>Rendimiento por celular</h2>
+    <div class="wrap"><table><tr><th>Jugador · celular</th><th>Muestras</th><th>FPS</th><th>Detección</th><th>Identificación</th><th>Cara vista</th></tr>
+      ${d.perf.map((p) => `<tr><td>${esc(p.device)}</td><td>${p.samples}</td><td>${n(p.fps)}</td><td>${p.detectMs != null ? p.detectMs + ' ms' : '—'}</td><td>${p.idMs != null ? p.idMs + ' ms' : '—'}</td><td>${pct(p.faceRate)}</td></tr>`).join('') || '<tr><td class="empty" colspan="6">Sin datos</td></tr>'}
+    </table></div>
+
+    <h2>Balance</h2>
+    <div class="wrap"><table><tr><th>Modo</th><th>Partidas</th><th>Duración promedio</th><th>Eliminaciones</th></tr>
+      ${Object.entries(o.byPreset).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.matches}</td><td>${Math.round(v.avgDurationSec / 60 * 10) / 10} min</td><td>${v.kills}</td></tr>`).join('') || '<tr><td class="empty" colspan="4">Sin datos</td></tr>'}
+    </table></div>
+    <p class="legend">Tiros a la cabeza: ${pct(b.headRate)} · disparos por eliminación: ${n(b.shotsPerKill)} · cómo terminaron: ${Object.entries(o.endReasons).map(([k, v]) => `${esc(k)} (${v})`).join(', ') || '—'}</p>
+
+    <h2>Jugadores</h2>
+    <div class="wrap"><table><tr><th>Jugador</th><th>Partidas</th><th>Victorias</th><th>Elim.</th><th>Muertes</th><th>K/D</th><th>Precisión</th><th>Cabeza</th></tr>
+      ${d.leaderboard.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.matches}</td><td>${p.wins}</td><td>${p.kills}</td><td>${p.deaths}</td><td>${p.kd}</td><td>${pct(p.accuracy)}</td><td>${p.heads}</td></tr>`).join('') || '<tr><td class="empty" colspan="8">Sin datos</td></tr>'}
+    </table></div>
+    <p class="legend">Los datos están en <code>data/partidas/</code> del laptop: un archivo por partida, solo números del juego (sin caras, cuerpos ni fotos).</p>
+  `;
+}
+document.getElementById('reload').onclick = load;
+load().catch((e) => { document.getElementById('sub').textContent = `Error: ${e.message}`; });
+</script>
+</body>
+</html>

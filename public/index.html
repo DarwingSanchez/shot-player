@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0b0d10">
+  <title>Shot Payler</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ===== Lobby ===== -->
+  <section id="lobby" class="screen">
+    <div class="lobby-card">
+      <h1>SHOT<span>PAYLER</span></h1>
+      <p class="tagline">Apunta a tus amigos con la cámara. Te reconoce por tu cara y tu ropa.</p>
+
+      <label class="field">
+        <span>Tu nombre</span>
+        <input id="nameInput" maxlength="16" placeholder="Ej: Darwing" autocomplete="off">
+      </label>
+
+      <div class="field">
+        <span>Tu registro</span>
+        <div id="regStatus" class="reg-status">Aún no te has registrado</div>
+        <button id="registerBtn" class="secondary">📷 Registrarme (cara y cuerpo)</button>
+        <small>Con la cámara frontal, unos segundos. No se envían fotos: solo números que describen tu cara y tu ropa, y se borran cuando sales.</small>
+      </div>
+
+      <div class="field">
+        <span>Sala</span>
+        <div class="segmented" role="tablist">
+          <button id="modeJoin" class="seg" role="tab">🔑 Tengo un código</button>
+          <button id="modeCreate" class="seg" role="tab">✨ Crear sala nueva</button>
+        </div>
+        <div id="joinBox" class="join-box">
+          <input id="codeInput" class="code-input" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text">
+          <p id="roomPeek" class="room-peek"></p>
+        </div>
+        <p id="createBox" class="room-peek hidden">Te damos un código para que invites a tus amigos.</p>
+      </div>
+
+      <button id="joinBtn" class="primary" disabled>Entrar</button>
+      <p id="lobbyMsg" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== Sala (antes y entre partidas) ===== -->
+  <section id="room" class="screen hidden">
+    <div class="room-wrap">
+      <header class="room-top">
+        <div>
+          <h2>Sala <span id="roomCode" class="room-code"></span></h2>
+          <p id="roomStatus" class="room-status"></p>
+        </div>
+        <div class="room-links">
+          <a class="dev-only" href="/stats.html" target="_blank" rel="noopener">📊 Stats</a>
+          <button id="roomLeave" class="link-btn">Salir</button>
+        </div>
+      </header>
+
+      <section class="card">
+        <h3>Jugadores <span id="playerCount" class="count"></span></h3>
+        <div id="roomPlayers" class="player-grid"></div>
+        <button id="inviteBtn" class="invite-btn">📲 Invitar amigos · código y QR</button>
+      </section>
+
+      <section class="card">
+        <h3>Modo de juego <span id="modeOwner" class="count"></span></h3>
+        <div id="modes" class="mode-grid"></div>
+        <div id="rulesSummary" class="rules-summary"></div>
+        <details id="customize" class="customize">
+          <summary>✏️ Ajustar reglas</summary>
+          <div id="mainSteppers" class="steppers"></div>
+          <details class="more">
+            <summary>Más opciones</summary>
+            <div id="moreSteppers" class="steppers"></div>
+          </details>
+          <div class="dev-only dev-box">
+            <p class="dev-badge">🛠 Modo dev · reconocimiento</p>
+            <div id="devSteppers" class="steppers"></div>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <h3>Tabla de la sesión <span id="sessionCount" class="count"></span></h3>
+        <div id="sessionTable"></div>
+      </section>
+    </div>
+    <div class="room-cta">
+      <button id="startBtn" class="primary">Empezar partida</button>
+      <p id="roomMsg" class="cta-msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== Invitar (código + QR) ===== -->
+  <div id="inviteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle">
+    <div class="modal-card">
+      <p id="inviteTitle" class="invite-label">Código de la sala</p>
+      <div id="inviteCode" class="invite-code"></div>
+      <div id="inviteQr" class="invite-qr"></div>
+      <p class="invite-hint">Escanéalo con la cámara del celular, o abre el juego y escribe el código.<br>Tienen que estar en el mismo WiFi.</p>
+      <p id="inviteUrl" class="invite-url"></p>
+      <div class="modal-actions">
+        <button id="inviteShare" class="secondary">Compartir enlace</button>
+        <button id="inviteClose" class="primary">Listo</button>
+      </div>
+      <p class="invite-note">Si sale una advertencia de seguridad: "Avanzado" → "Continuar".</p>
+    </div>
+  </div>
+
+  <!-- ===== Resultados ===== -->
+  <section id="results" class="screen hidden">
+    <div class="room-wrap">
+      <div class="winner-banner">
+        <div class="trophy">🏆</div>
+        <h2 id="resultsTitle">Resultados</h2>
+        <p id="resultsSub"></p>
+      </div>
+      <div id="awards" class="awards"></div>
+      <section class="card">
+        <h3>Marcador</h3>
+        <div class="table-wrap"><table id="resultsTable" class="score-table"></table></div>
+      </section>
+      <section class="card">
+        <h3>Tabla de la sesión</h3>
+        <div id="resultsSession"></div>
+      </section>
+    </div>
+    <div class="room-cta">
+      <button id="backBtn" class="primary">Volver a la sala</button>
+      <p id="resultsWait" class="cta-msg"></p>
+    </div>
+  </section>
+
+  <!-- ===== Registro (cámara frontal) ===== -->
+  <section id="register" class="screen hidden">
+    <div class="scan-view">
+      <video id="regVideo" playsinline muted autoplay></video>
+      <canvas id="regOverlay"></canvas>
+    </div>
+    <div class="scan-panel">
+      <p id="regHelp" class="reg-help">Cargando modelos…</p>
+      <div class="reg-progress"><div id="regBar"></div></div>
+      <p id="regCounts" class="reg-counts"></p>
+      <div class="scan-actions">
+        <button id="regCancel" class="secondary">Cancelar</button>
+        <button id="regSkipFace" class="secondary hidden">Seguir sin cara</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Juego ===== -->
+  <section id="game" class="screen hidden">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="overlay"></canvas>
+    <div id="damageVignette"></div>
+
+    <!-- Mira -->
+    <div id="crosshair">
+      <div class="ch-line t"></div><div class="ch-line b"></div>
+      <div class="ch-line l"></div><div class="ch-line r"></div>
+      <div class="ch-dot"></div>
+      <div id="hitmarker"></div>
+    </div>
+    <div id="targetLabel"></div>
+    <div id="dmgNumbers" aria-hidden="true"></div>
+
+    <!-- HUD superior -->
+    <div id="hudTop">
+      <div class="me">
+        <div id="meName"></div>
+        <div class="hpbar"><div id="hpFill"></div></div>
+        <div id="lives" class="lives"></div>
+      </div>
+      <div id="timer" class="timer"></div>
+      <div class="hud-right">
+        <div class="hud-buttons">
+          <button id="debugBtn" class="icon-btn dev-only" title="Depuración (modo dev)">🐞</button>
+          <button id="endMatchBtn" class="icon-btn hidden" title="Terminar la partida (anfitrión)">⏹</button>
+          <button id="leaveBtn" class="icon-btn" title="Salir de la partida">🚪</button>
+        </div>
+        <div id="scoreboard"></div>
+      </div>
+    </div>
+    <div id="killfeed"></div>
+    <div id="toast"></div>
+    <button id="reportBtn" class="report-btn hidden">🙋 No fui yo</button>
+    <div id="countdown" class="countdown-overlay hidden"></div>
+    <div id="status"></div>
+    <div id="perf"></div>
+    <div id="idDebug"></div>
+
+    <!-- Arma (vista en primera persona) -->
+    <div id="weapon">
+      <!-- weapon.js pone aquí el arma 3D; este dibujo queda de respaldo si no hay WebGL -->
+      <svg class="gun-fallback" viewBox="0 0 200 230" aria-hidden="true">
+        <defs>
+          <linearGradient id="slideG" x1="0" x2="1">
+            <stop offset="0" stop-color="#1b1e23"/><stop offset=".5" stop-color="#3a3f48"/><stop offset="1" stop-color="#1b1e23"/>
+          </linearGradient>
+          <linearGradient id="skinG" x1="0" x2="1">
+            <stop offset="0" stop-color="#b07a55"/><stop offset=".5" stop-color="#d9a27a"/><stop offset="1" stop-color="#a8704c"/>
+          </linearGradient>
+        </defs>
+        <!-- corredera -->
+        <rect x="66" y="38" width="68" height="78" rx="9" fill="url(#slideG)"/>
+        <rect x="74" y="46" width="52" height="6" rx="3" fill="#4b525d"/>
+        <!-- miras traseras -->
+        <rect x="68" y="26" width="18" height="16" rx="3" fill="#262a30"/>
+        <rect x="114" y="26" width="18" height="16" rx="3" fill="#262a30"/>
+        <circle cx="77" cy="33" r="2.4" fill="#ffffff"/><circle cx="123" cy="33" r="2.4" fill="#ffffff"/>
+        <!-- mira delantera -->
+        <rect x="95" y="18" width="10" height="16" rx="2" fill="#262a30"/>
+        <circle cx="100" cy="24" r="2.6" fill="#7CFF6B"/>
+        <!-- armazón -->
+        <rect x="72" y="110" width="56" height="34" rx="6" fill="#16181c"/>
+        <!-- mano izquierda (atrás) -->
+        <path d="M18 230 C16 190 30 150 62 132 C74 126 88 128 96 140 L104 230 Z" fill="url(#skinG)"/>
+        <!-- mano derecha (adelante) -->
+        <path d="M182 230 C186 192 172 150 140 132 C126 125 108 128 100 142 L94 230 Z" fill="url(#skinG)"/>
+        <!-- pulgares -->
+        <rect x="54" y="100" width="22" height="48" rx="11" fill="#c48e66" transform="rotate(-12 65 124)"/>
+        <rect x="124" y="100" width="22" height="48" rx="11" fill="#c48e66" transform="rotate(12 135 124)"/>
+        <!-- nudillos -->
+        <path d="M104 160 q10 -6 20 0 q10 -6 20 0 q10 -4 18 4" stroke="#9a6644" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M96 160 q-10 -6 -20 0 q-10 -6 -20 0 q-10 -4 -18 4" stroke="#9a6644" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div id="tracer"></div>
+      <div id="muzzle"></div>
+    </div>
+
+    <!-- Controles -->
+    <div id="ammo"><span id="ammoCount">12</span><small>/ <span id="ammoMax">12</span></small></div>
+    <button id="reloadBtn" class="ctrl" aria-label="Recargar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 2.5v4.6h-4.6"/><path d="M10 15.5v-5l2-2.5 2 2.5v5z" fill="currentColor" stroke-width="1"/></svg>
+    </button>
+    <button id="fireBtn" class="ctrl" aria-label="Disparar">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="ring-bg" cx="60" cy="60" r="54"/>
+        <circle id="ammoRing" cx="60" cy="60" r="54"/>
+        <circle id="reloadRing" cx="60" cy="60" r="54" pathLength="1"/>
+      </svg>
+      <span class="fire-core">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </span>
+    </button>
+
+    <!-- Muerte -->
+    <div id="deathScreen" class="hidden">
+      <h2>ELIMINADO</h2>
+      <p id="deathBy"></p>
+      <p class="countdown" id="respawnLine">Reapareces en <span id="respawnCount">5</span></p>
+    </div>
+  </section>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
