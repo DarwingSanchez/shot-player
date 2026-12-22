@@ -27,6 +27,45 @@ npm run dev        # modo dev: lo mismo + herramientas de ajuste (ver abajo), se
 
 Para desarrollar solo en el laptop: `npm run dev:http` → http://localhost:8080 (sin certificado, modo dev).
 
+## Qué viene incluido y qué no
+
+| Carpeta | ¿En el repo? | Cómo se obtiene |
+|---|---|---|
+| `certs/` | No | **Sola**, al arrancar con HTTPS (`npm start` o `npm run dev`). Se rehace si cambia la IP del laptop. No hace falta openssl. |
+| `data/partidas/` | No | **Sola**, al terminar la primera partida. Un JSON por partida. |
+| `public/models/` | Sí | Los modelos de cuerpo (OSNet). |
+| `dataset/` | No | A mano, y **solo para el banco de pruebas**. Para jugar no se necesita. |
+
+### Modelos
+
+| Para qué | Modelo | De dónde sale |
+|---|---|---|
+| Encontrar personas | MediaPipe Pose Landmarker **lite** | Se baja solo en el navegador |
+| Cara | face-api: TinyFaceDetector + 68 puntos + reconocimiento (128 números) | Se baja solo en el navegador |
+| Cuerpo | **OSNet-AIN x1.0** (MSMT17, 512 números) · `osnet_ain_x1_0_msmt17.onnx`, 8,7 MB | En el repo |
+| Cuerpo, versión liviana | OSNet x0.25 · `osnet_x0_25_msmt17.onnx`, 0,9 MB | En el repo; solo la usa el banco de pruebas |
+
+Todos vienen ya entrenados: no hay que entrenar nada.
+
+### Datasets (opcional, solo para `npm run bench`)
+
+Unos 470 MB ya descomprimidos. Desde la carpeta del proyecto:
+
+```bash
+# Caras: LFW (180 MB) → dataset/lfw/lfw/<persona>/*.jpg
+mkdir -p dataset/lfw dataset/market
+curl -L -o lfw.tgz https://ndownloader.figshare.com/files/5976018
+tar -xzf lfw.tgz -C dataset/lfw && rm lfw.tgz
+
+# Cuerpos: Market-1501. Baja el zip a mano (Google Drive) desde
+#   https://zheng-lab-anu.github.io/Project/project_reid.html
+unzip Market-1501-v15.09.15.zip -d dataset/market   # → dataset/market/Market-1501-v15.09.15/bounding_box_test/*.jpg
+
+npm run bench       # crea dataset/manifest.json; luego abre http://localhost:8080/bench.html#auto
+```
+
+Son fotos de personas reales, publicadas para investigación: úsalas solo para probar y no las subas.
+
 ## Cómo funciona
 
 - **Detección**: MediaPipe Pose (en el navegador) encuentra cuerpos; la mira (centro de pantalla) se compara contra cabeza (círculo) y torso (polígono).
@@ -54,7 +93,7 @@ Quien dispara ve los puntos de vida que quitó junto a la mira.
 `npm run bench` arma `dataset/manifest.json` y levanta el servidor sirviendo `dataset/`.
 Abre http://localhost:8080/bench.html#auto: corre el mismo código del juego contra LFW (cara) y
 Market-1501 (pecho), simula partidas y recomienda umbrales. Resultados en `bench/RESULTADOS.md`.
-Los datasets van en `dataset/` (excluido de git): `dataset/lfw/lfw/...` y `dataset/market/Market-1501-v15.09.15/...`.
+Los datasets no vienen en el repo; abajo dice de dónde bajarlos.
 
 ## Partidas
 

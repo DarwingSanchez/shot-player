@@ -11,7 +11,7 @@ npm run dev         # con celulares: HTTPS + QR, todos en el mismo WiFi
 - Para probar solo: abre **dos pestañas** (cada pestaña es un jugador), regístrate en ambas, crea una sala en una y entra con el código en la otra.
 - La primera carga necesita internet (modelos y librerías).
 - Los certificados y las partidas (`certs/`, `data/`) se crean solos y no se suben.
-- `npm run bench` necesita los datasets aparte (ver README). Para jugar no hacen falta.
+- `npm run bench` necesita los datasets aparte ([de dónde bajarlos](README.md#datasets-opcional-solo-para-npm-run-bench)). Para jugar no hacen falta.
 
 ## Dónde está cada cosa
 
